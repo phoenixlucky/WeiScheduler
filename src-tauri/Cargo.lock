@@ -4076,7 +4076,7 @@ dependencies = [
 
 [[package]]
 name = "weischeduler"
-version = "1.8.1"
+version = "1.8.2"
 dependencies = [
  "chrono",
  "cron",
@@ -4089,6 +4089,7 @@ dependencies = [
  "tauri-plugin-autostart",
  "tokio",
  "uuid",
+ "winreg 0.55.0",
 ]
 
 [[package]]

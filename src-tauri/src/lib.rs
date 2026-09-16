@@ -1,4 +1,5 @@
 mod commands;
+mod autostart;
 mod domain;
 mod infrastructure;
 
@@ -73,6 +74,8 @@ pub fn run() {
             commands::stop_task,
             commands::set_task_enabled,
             commands::clear_task_logs,
+            commands::set_auto_start_enabled,
+            commands::is_auto_start_enabled,
             commands::export_tasks,
             commands::import_tasks,
             commands::data_directory,

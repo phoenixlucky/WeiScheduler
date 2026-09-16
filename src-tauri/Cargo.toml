@@ -1,6 +1,6 @@
 [package]
 name = "weischeduler"
-version = "1.8.1"
+version = "1.8.2"
 description = "A local desktop task scheduler"
 authors = ["Ethan Wilkins"]
 edition = "2021"
@@ -23,6 +23,9 @@ tauri = { version = "2.11", features = ["tray-icon"] }
 tauri-plugin-autostart = "2.5.1"
 tokio = { version = "1", features = ["macros", "process", "sync", "time"] }
 uuid = { version = "1", features = ["v4", "serde"] }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]

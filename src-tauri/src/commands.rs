@@ -1,4 +1,4 @@
-use crate::{domain::{service, task::{RunLog, Task, TaskInput, TaskView}}, infrastructure::{crypto, process, storage::Repository}};
+use crate::{autostart, domain::{service, task::{RunLog, Task, TaskInput, TaskView}}, infrastructure::{crypto, process, storage::Repository}};
 use chrono::Utc;
 use serde_json::{json, Value};
 use std::{collections::{HashMap, HashSet}, process::ExitStatus, sync::Arc};
@@ -243,6 +243,20 @@ pub async fn clear_task_logs(state: tauri::State<'_, SharedState>, task_id: Stri
         task.logs.clear();
         task.last_error.clear();
     }).map(|_| ())
+}
+
+#[tauri::command]
+pub fn set_auto_start_enabled(enabled: bool) -> Result<(), String> {
+    if enabled {
+        autostart::enable()
+    } else {
+        autostart::disable()
+    }
+}
+
+#[tauri::command]
+pub fn is_auto_start_enabled() -> Result<bool, String> {
+    autostart::is_enabled()
 }
 
 #[tauri::command]

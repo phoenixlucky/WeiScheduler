@@ -78,14 +78,22 @@ export function dataDirectory(): Promise<string> {
 
 export async function isAutoStartEnabled(): Promise<boolean> {
   if (!isTauri()) return false;
+  if (isWindows()) return invoke<boolean>("is_auto_start_enabled");
   return isEnabled();
 }
 
 export async function setAutoStartEnabled(enabled: boolean): Promise<void> {
   if (!isTauri()) return;
-  if (!isTauri()) throw new Error("开机自启动仅支持桌面应用");
+  if (isWindows()) {
+    await invoke("set_auto_start_enabled", { enabled });
+    return;
+  }
   if (enabled) await enable();
   else await disable();
+}
+
+function isWindows(): boolean {
+  return navigator.userAgent.includes("Windows");
 }
 
 declare global {
