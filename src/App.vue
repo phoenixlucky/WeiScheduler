@@ -57,7 +57,7 @@ function logOutput(task: Task) {
 function formatTime(value?: string | null) { if (!value) return "—"; return new Intl.DateTimeFormat("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(value)); }
 function describeSchedule(schedule: string) { if (schedule === "*/5 * * * *") return "每 5 分钟"; if (/^\*\/\d+ \* \* \* \*$/.test(schedule)) return `每 ${schedule.split("/")[1].split(" ")[0]} 分钟`; if (/^\d+ \* \* \* \*$/.test(schedule)) return `每小时第 ${schedule.split(" ")[0]} 分`; if (schedule === "0 9 * * *") return "每天 09:00"; return "自定义计划"; }
 function toggleExpanded(id: string) { const next = new Set(expanded.value); next.has(id) ? next.delete(id) : next.add(id); expanded.value = next; }
-async function runAction(action: () => Promise<void>) { try { await action(); } catch (cause) { window.alert(cause instanceof Error ? cause.message : "操作失败"); } }
+async function runAction(action: () => Promise<void>) { try { await action(); } catch (cause) { window.alert(cause instanceof Error ? cause.message : typeof cause === "string" ? cause : "操作失败"); } }
 function openCreate() { store.reset(); focusEditor(); }
 function openEdit(task: Task) { store.edit(task); focusEditor(); }
 async function saveTask() { const targetMissing = editing.value.runnerType === "executable" ? !editing.value.commandPath.trim() : !editing.value.scriptPath.trim(); if (!editing.value.name.trim() || targetMissing || !editing.value.schedule.trim()) { window.alert(editing.value.runnerType === "executable" ? "请填写任务名称、程序路径和 Cron 表达式" : "请填写任务名称、脚本路径和 Cron 表达式"); return; } await runAction(() => store.save()); }

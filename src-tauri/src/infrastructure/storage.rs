@@ -1,4 +1,4 @@
-use crate::domain::task::Task;
+use crate::{domain::task::Task, infrastructure::crypto};
 use serde::{Deserialize, Serialize};
 use std::{fs, path::{Path, PathBuf}, sync::{Arc, Mutex}, time::{SystemTime, UNIX_EPOCH}};
 
@@ -47,8 +47,8 @@ impl Repository {
     fn read_unlocked(&self) -> Result<Vec<Task>, String> {
         let content = fs::read_to_string(&self.file).map_err(|error| format!("读取任务存储失败: {error}"))?;
         let store: Store = serde_json::from_str(&content).map_err(|error| {
-            let backup = self.file.with_extension(format!("json.broken-{}", unique_suffix()));
-            let _ = fs::copy(&self.file, &backup);
+            let backup = self.file.with_extension(format!("json.broken-{}", crypto::sha256_hex(&content)));
+            if !backup.exists() { let _ = fs::copy(&self.file, &backup); }
             format!("任务存储格式错误: {error}；原文件已保留，备份: {}", backup.display())
         })?;
         Ok(store.tasks)

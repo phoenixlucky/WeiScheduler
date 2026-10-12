@@ -1,6 +1,6 @@
 [package]
 name = "weischeduler"
-version = "1.8.2"
+version = "1.8.3"
 description = "A local desktop task scheduler"
 authors = ["Ethan Wilkins"]
 edition = "2021"

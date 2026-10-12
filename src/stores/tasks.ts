@@ -20,7 +20,7 @@ export const useTasksStore = defineStore("tasks", () => {
       tasks.value = await api.listTasks();
       error.value = "";
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : "无法读取任务";
+      error.value = cause instanceof Error ? cause.message : typeof cause === "string" ? cause : "无法读取任务";
     } finally {
       loading.value = false;
     }
