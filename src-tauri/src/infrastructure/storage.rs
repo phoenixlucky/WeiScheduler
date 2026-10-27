@@ -21,6 +21,7 @@ impl Repository {
             .ok_or_else(|| "无法定位应用数据目录".to_string())?.join("data");
         fs::create_dir_all(&root).map_err(|error| format!("创建数据目录失败: {error}"))?;
         let file = root.join("tasks.json");
+        recover_replacement_backup(&file)?;
         migrate_legacy_store(&file)?;
         if !file.exists() { fs::write(&file, r#"{"tasks":[]}"#).map_err(|error| format!("初始化任务存储失败: {error}"))?; }
         Ok(Self { file, write_lock: Arc::new(Mutex::new(())) })
@@ -118,6 +119,33 @@ fn commit_temp_file(tmp: &Path, target: &Path) -> Result<(), String> {
 }
 
 fn unique_suffix() -> u128 { SystemTime::now().duration_since(UNIX_EPOCH).map(|duration| duration.as_nanos()).unwrap_or_default() }
+
+fn recover_replacement_backup(target: &Path) -> Result<(), String> {
+    if fs::read_to_string(target).ok().and_then(|content| serde_json::from_str::<Store>(&content).ok()).is_some() { return Ok(()); }
+
+    let parent = target.parent().ok_or_else(|| "无法定位任务存储目录".to_string())?;
+    let prefix = format!("{}.replace-", target.file_name().and_then(|name| name.to_str()).unwrap_or("tasks.json"));
+    let mut backups = fs::read_dir(parent).map_err(|error| format!("读取任务存储目录失败: {error}"))?
+        .filter_map(Result::ok)
+        .filter(|entry| entry.file_name().to_string_lossy().starts_with(&prefix))
+        .filter_map(|entry| {
+            let content = fs::read_to_string(entry.path()).ok()?;
+            serde_json::from_str::<Store>(&content).ok()?;
+            let modified = entry.metadata().ok()?.modified().ok()?;
+            Some((modified, entry.path(), content))
+        })
+        .collect::<Vec<_>>();
+    backups.sort_by_key(|(modified, _, _)| *modified);
+    let Some((_, backup, content)) = backups.pop() else { return Ok(()); };
+
+    if let Ok(current) = fs::read_to_string(target) {
+        let broken = target.with_extension(format!("json.broken-{}", crypto::sha256_hex(&current)));
+        if !broken.exists() { fs::copy(target, broken).map_err(|error| format!("备份损坏任务存储失败: {error}"))?; }
+    }
+    let tmp = target.with_extension(format!("json.recover-{}", unique_suffix()));
+    fs::write(&tmp, content).map_err(|error| format!("写入恢复任务存储失败: {error}"))?;
+    commit_temp_file(&tmp, target).map_err(|error| format!("从 {} 恢复任务存储失败: {error}", backup.display()))
+}
 
 fn migrate_legacy_store(target: &PathBuf) -> Result<(), String> {
     if target.exists() {
