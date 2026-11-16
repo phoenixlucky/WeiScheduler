@@ -24,6 +24,9 @@ impl Repository {
         recover_replacement_backup(&file)?;
         migrate_legacy_store(&file)?;
         if !file.exists() { fs::write(&file, r#"{"tasks":[]}"#).map_err(|error| format!("初始化任务存储失败: {error}"))?; }
+        if let Ok(content) = fs::read_to_string(&file) {
+            if serde_json::from_str::<Store>(&content).is_ok() { preserve_last_good(&file, &content)?; }
+        }
         Ok(Self { file, write_lock: Arc::new(Mutex::new(())) })
     }
 
@@ -47,11 +50,18 @@ impl Repository {
 
     fn read_unlocked(&self) -> Result<Vec<Task>, String> {
         let content = fs::read_to_string(&self.file).map_err(|error| format!("读取任务存储失败: {error}"))?;
-        let store: Store = serde_json::from_str(&content).map_err(|error| {
-            let backup = self.file.with_extension(format!("json.broken-{}", crypto::sha256_hex(&content)));
-            if !backup.exists() { let _ = fs::copy(&self.file, &backup); }
-            format!("任务存储格式错误: {error}；原文件已保留，备份: {}", backup.display())
-        })?;
+        let store: Store = match serde_json::from_str(&content) {
+            Ok(store) => store,
+            Err(error) => {
+                let broken = self.file.with_extension(format!("json.broken-{}", crypto::sha256_hex(&content)));
+                if !broken.exists() { let _ = fs::copy(&self.file, &broken); }
+                recover_replacement_backup(&self.file)?;
+                let restored = fs::read_to_string(&self.file).ok()
+                    .and_then(|content| serde_json::from_str::<Store>(&content).ok());
+                if let Some(store) = restored { return Ok(store.tasks); }
+                return Err(format!("任务存储格式错误: {error}；原文件已保留，备份: {}", broken.display()));
+            }
+        };
         Ok(store.tasks)
     }
 
@@ -76,10 +86,22 @@ impl Repository {
 
     fn write_unlocked(&self, tasks: &[Task]) -> Result<(), String> {
         let content = serde_json::to_string_pretty(&Store { tasks: tasks.to_vec() }).map_err(|error| error.to_string())?;
+        if let Ok(previous) = fs::read_to_string(&self.file) {
+            if serde_json::from_str::<Store>(&previous).is_ok() {
+                preserve_last_good(&self.file, &previous)?;
+            }
+        }
         let tmp = self.file.with_extension(format!("json.tmp-{}-{}", std::process::id(), unique_suffix()));
         fs::write(&tmp, content).map_err(|error| format!("写入任务存储失败: {error}"))?;
         commit_temp_file(&tmp, &self.file)
     }
+}
+
+fn preserve_last_good(target: &Path, content: &str) -> Result<(), String> {
+    let backup = target.with_extension("json.last-good");
+    let tmp = target.with_extension(format!("json.last-good-tmp-{}", unique_suffix()));
+    fs::write(&tmp, content).map_err(|error| format!("写入任务恢复备份失败: {error}"))?;
+    commit_temp_file(&tmp, &backup)
 }
 
 /// A portable package contains this marker next to the executable. Checking
@@ -127,7 +149,8 @@ fn recover_replacement_backup(target: &Path) -> Result<(), String> {
     let prefix = format!("{}.replace-", target.file_name().and_then(|name| name.to_str()).unwrap_or("tasks.json"));
     let mut backups = fs::read_dir(parent).map_err(|error| format!("读取任务存储目录失败: {error}"))?
         .filter_map(Result::ok)
-        .filter(|entry| entry.file_name().to_string_lossy().starts_with(&prefix))
+        .filter(|entry| entry.file_name().to_string_lossy().starts_with(&prefix)
+            || entry.path() == target.with_extension("json.last-good"))
         .filter_map(|entry| {
             let content = fs::read_to_string(entry.path()).ok()?;
             serde_json::from_str::<Store>(&content).ok()?;
