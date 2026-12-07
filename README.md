@@ -55,8 +55,8 @@
 
 ### 环境要求
 
-- **Rust stable**（含 `cargo`）
-- **Node.js** ≥ 20（建议 LTS 版本）
+- **Rust 1.100.1**（通过 `rustup` 按 `rust-toolchain.toml` 选择）
+- **Node.js** 20.19+（20.x）或 22.12+（建议 LTS 版本）
 - **npm**（随 Node.js 一同安装）
 
 ### 安装
@@ -186,8 +186,8 @@ WeiScheduler/
 
 | 层面 | 技术 |
 |------|------|
-| 🎨 Frontend | Vue 3.5 · TypeScript · Vite 8 · Pinia |
-| ⚙️ Backend | Rust stable · Tauri 2.11 |
+| 🎨 Frontend | Vue 3.5 · TypeScript 7.0.2（通过 `typescript-native-bridge` 支持 `vue-tsc`）· Vite 8 · Pinia 4 |
+| ⚙️ Backend | Rust 1.100.1 · Tauri 2.13 |
 | 🖥️ Desktop | Tauri WebView |
 | ⏱️ Scheduling | Rust Cron + Tokio |
 | 📦 打包 | Tauri bundle |

@@ -1,6 +1,6 @@
 # WeiScheduler 2.0 架构
 
-项目已切换到 Tauri 2.11+、Rust stable、Vue 3.5、TypeScript、Vite 8 和 Pinia。
+项目使用 Tauri 2.13、Rust 1.100.1、Vue 3.5、TypeScript 7.0.2、Vite 8 和 Pinia 4。Vue 单文件组件通过 `vue-tsc` 和 `typescript-native-bridge` 进行类型检查。
 
 ```text
 src/                         Vue 应用层
